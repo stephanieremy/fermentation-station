@@ -1,6 +1,6 @@
 # Fermentation Station
 
-A mobile app concept for tracking home fermentation and seeing which batch needs attention next.
+A mobile app for tracking home fermentation and seeing which batch needs attention next.
 
 Home fermenters can have several batches going at once, from sourdough and kefir to kombucha and fermented vegetables. Each batch has its own stages and timing. Fermentation Station brings the batches and their next checks into one place.
 
@@ -20,4 +20,43 @@ The Figma design system defines color and typography styles, reusable form contr
 
 ## Project status
 
-**Product discovery and interactive Figma prototype.** App implementation for iOS and Android is planned. The next usability question is whether people can mark a check as complete and recognize that it has been cleared from their to-do list.
+The [Figma prototype](https://www.figma.com/design/Q9UShLFyHz6kH84Uq4beHo?node-id=42-78) shows the planned workflows. The mobile app currently opens the French **À faire** screen with an empty notebook. Batch creation and reminders are separate milestones in the [release map](https://github.com/stephanieremy/fermentation-station/issues/3).
+
+## Run locally
+
+Use Node.js 24.24.0, npm 11.21.3 and Expo SDK 58. Install dependencies from the repository root. The first install needs registry access or a populated npm cache.
+
+```sh
+nvm install
+nvm use
+npm install --global npm@11.21.3
+npm ci
+```
+
+Install an SDK 58-compatible Expo Go client on the target simulator or emulator before going offline. Start one target at a time from the repository root.
+
+| Target | Prerequisite | Command |
+| --- | --- | --- |
+| iOS | macOS with Xcode and an iOS Simulator | `npm run ios` |
+| Android | Android SDK with a running emulator and adb on PATH | `npm run android` |
+
+Both commands start Metro in offline mode. Keep Metro running and reachable locally during development. The notebook needs no internet connection, account, API server or environment variables. Fonts ship with the app.
+
+## Verify changes
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+```
+
+The storage tests use disposable SQLite files and Node's built-in driver. They cover first launch, reopening, profile isolation, a populated v1 upgrade, interrupted migrations and retry. The component tests exercise loading, an accessible failure message, **Réessayer** and cleanup.
+
+For native checks, use a disposable simulator or emulator on each platform. Start with a fresh database and reopen offline. Repeat with the populated v1 fixture from [the storage tests](apps/mobile/__tests__/storage.test.ts). Check the same profile ID survives migration and restart. Increase text size and use VoiceOver or TalkBack to check the heading, error announcement and retry button. Never reset a real notebook to test recovery.
+
+## Architecture
+
+- `apps/mobile` contains Expo Router screens and the SQLite adapter. A dedicated connection upgrades `fermentation-station.db` and creates or reuses the local profile in one transaction. Failure rolls back the transaction and lets the user retry. A newer schema is never reset.
+- `packages/domain` contains pure TypeScript. The device supplies a UUID, clock and IANA time zone. Instants are stored in UTC. Batch reads are scoped to the current profile.
+
+See the [technical specification](docs/technical-specification.md) for the planned data model and sync protocol.

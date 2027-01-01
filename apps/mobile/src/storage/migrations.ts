@@ -19,6 +19,15 @@ const migrations = [
      snapshot TEXT NOT NULL,
      PRIMARY KEY (profile_id, id)
    );`,
+  `CREATE TABLE checks (
+     profile_id TEXT NOT NULL,
+     id TEXT NOT NULL,
+     batch_id TEXT NOT NULL,
+     due_at TEXT NOT NULL,
+     status TEXT NOT NULL CHECK (status IN ('pending', 'completed', 'cancelled')),
+     PRIMARY KEY (profile_id, id),
+     FOREIGN KEY (profile_id, batch_id) REFERENCES batches(profile_id, id)
+   );`,
 ];
 
 export async function migrate(db: Database): Promise<void> {

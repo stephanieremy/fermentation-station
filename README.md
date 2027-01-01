@@ -52,7 +52,7 @@ npm run test:coverage
 npm run verify:coverage
 ```
 
-GitHub Actions runs the same test suite once with LCOV output and reports a SonarQube Cloud Quality Gate for trusted pull requests. See [CI setup and troubleshooting](docs/ci.md) for the repository variables, secret, first-run sequence and recovery steps.
+GitHub Actions runs the same test suite once with LCOV output and reports a SonarQube Cloud Quality Gate for trusted pull requests. See [CI setup and troubleshooting](docs/ci.md) for the repository secret, first-run sequence and recovery steps.
 
 The storage tests use disposable SQLite files and Node's built-in driver. They cover first launch, reopening, profile isolation, a populated v1 upgrade, interrupted migrations and retry. The component tests exercise loading, an accessible failure message, **Réessayer** and cleanup.
 

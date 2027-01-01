@@ -23,10 +23,8 @@ npm run verify:coverage
 The repository is configured for the EU SonarQube Cloud endpoint, `https://sonarcloud.io`. In the repository's **Settings → Secrets and variables → Actions**:
 
 - Add the analysis token as the repository secret `SONAR_TOKEN`. Keep it out of source files, command output and pull request descriptions.
-- Add the Sonar organization key as the repository variable `SONAR_ORGANIZATION`.
-- Add the Sonar project key as the repository variable `SONAR_PROJECT_KEY`.
 
-The organization and project keys are available in the imported project's SonarQube Cloud project information. The workflow fails with an actionable message if either variable is missing. Rotate or revoke an expired token in SonarQube Cloud, then replace the repository secret with the new token. Never print the token to troubleshoot authentication.
+The verified project key and organization key are recorded in `sonar-project.properties`. Rotate or revoke an expired token in SonarQube Cloud, then replace the repository secret with the new token. Never print the token to troubleshoot authentication.
 
 Use CI-based analysis in SonarQube Cloud and turn automatic analysis off. Keep the built-in **Sonar way** Quality Gate on new code: reliability, security and maintainability ratings of A, all new security hotspots reviewed, coverage of at least 80% and duplication at most 3%. SonarQube Cloud's built-in exception applies to coverage and duplication when fewer than 20 new lines are changed. The workflow waits up to five minutes for the gate, so an upload without a completed passing gate does not pass the check.
 
@@ -50,7 +48,6 @@ Fork and Dependabot pull requests run the ordinary checks without receiving `SON
 
 ## Troubleshooting
 
-- **Missing project variables:** Set `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` under repository Actions variables. Copy the keys from SonarQube Cloud project information; do not guess them.
 - **Authentication fails:** Check that `SONAR_TOKEN` exists and is still valid. Rotate or revoke it in SonarQube Cloud, then update the repository secret. Never put it in a workflow argument or log.
 - **Coverage is missing:** Confirm `npm run test:coverage` generated a non-empty `coverage/lcov.info` before the scan. Fix invalid source paths reported by `npm run verify:coverage`; do not exclude business logic to improve coverage.
 - **Quality Gate fails or times out:** Open the SonarQube Cloud project and the `PR verification` run for the same commit SHA. Review reliability, security and maintainability ratings, security hotspots, new-code coverage and duplication, then correct the finding and rerun the PR.

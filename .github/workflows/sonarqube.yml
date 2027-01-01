@@ -63,22 +63,6 @@ jobs:
         id: coverage
         run: npm run verify:coverage
 
-      - name: Validate Sonar project variables
-        id: sonar-configuration
-        if: env.SONAR_TRUSTED_RUN == 'true' && success()
-        env:
-          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
-          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
-        run: |
-          if [ -z "$SONAR_ORGANIZATION" ]; then
-            echo "Missing GitHub Actions variable SONAR_ORGANIZATION. Add the SonarQube Cloud organization key under Settings > Secrets and variables > Actions > Variables."
-            exit 1
-          fi
-          if [ -z "$SONAR_PROJECT_KEY" ]; then
-            echo "Missing GitHub Actions variable SONAR_PROJECT_KEY. Add the SonarQube Cloud project key under Settings > Secrets and variables > Actions > Variables."
-            exit 1
-          fi
-
       - name: Analyze with SonarQube Cloud and wait for the Quality Gate
         id: sonar-scan
         if: env.SONAR_TRUSTED_RUN == 'true' && success()
@@ -89,8 +73,6 @@ jobs:
           SONAR_HOST_URL: https://sonarcloud.io
         with:
           args: >-
-            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
 
@@ -101,7 +83,6 @@ jobs:
           TYPECHECK_OUTCOME: ${{ steps.typecheck.outcome }}
           TEST_OUTCOME: ${{ steps.tests.outcome }}
           COVERAGE_OUTCOME: ${{ steps.coverage.outcome }}
-          SONAR_CONFIGURATION_OUTCOME: ${{ steps.sonar-configuration.outcome }}
           SONAR_SCAN_OUTCOME: ${{ steps.sonar-scan.outcome }}
           SONAR_TRUSTED_RUN: ${{ env.SONAR_TRUSTED_RUN }}
           REVISION: ${{ github.sha }}
@@ -113,7 +94,6 @@ jobs:
           echo "LCOV source paths: $COVERAGE_OUTCOME"
 
           if [ "$SONAR_TRUSTED_RUN" = "true" ]; then
-            echo "SonarQube Cloud configuration: $SONAR_CONFIGURATION_OUTCOME"
             echo "SonarQube Cloud Quality Gate: $SONAR_SCAN_OUTCOME"
             if [ "$SONAR_SCAN_OUTCOME" != "success" ]; then
               echo "The trusted revision was not verified by a passing SonarQube Cloud Quality Gate. Check the SonarQube Cloud project and this workflow run for the actionable error."

@@ -8,6 +8,7 @@ import { NotebookContext } from '../storage/NotebookProvider';
 import { locale, messages } from '../ui/messages';
 import { colors, fonts } from '../ui/theme';
 import { useNotebookFonts } from '../ui/useNotebookFonts';
+import { shouldCommitPickerSelection } from '../ui/pickerSelection';
 
 const types = [
   ['kombucha', 'Kombucha'],
@@ -53,7 +54,7 @@ export default function Home() {
     const field = activePicker.current;
     activePicker.current = null;
     setPicker(null);
-    if (event.type !== 'set' || !value || !field) return;
+    if (!shouldCommitPickerSelection(event.type) || !value || !field) return;
     if (field === 'startedAt') {
       setStartedAt((current) => withLocalCalendarDate(current, value));
     } else if (field === 'reminderDate') {

@@ -8,7 +8,7 @@ import { messages } from '../src/ui/messages';
 
 jest.mock('@react-native-community/datetimepicker', () => {
   const ReactNative = jest.requireActual<typeof import('react-native')>('react-native');
-  return function MockDateTimePicker(props: { testID: string; onChange: (event: { type: 'set' }, date?: Date) => void }) {
+  return function MockDateTimePicker(props: { onChange: (event: { type: 'set' }, date?: Date) => void }) {
     return <ReactNative.Button title="Confirmer la date" onPress={() => props.onChange({ type: 'set' }, new Date(2026, 11, 3, 12, 0))} />;
   };
 });

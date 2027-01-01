@@ -20,6 +20,8 @@ test('gates home on startup, announces failure, and retries without restarting t
     .mockResolvedValueOnce({
       profile: { id: 'local', createdAt: '2026-03-29T01:30:00.000Z', timeZone: 'Europe/Paris' },
       getBatchSnapshot: async () => null,
+      createBatch: async () => 'batch',
+      listBatches: async () => [],
       close,
     });
 
@@ -34,8 +36,8 @@ test('gates home on startup, announces failure, and retries without restarting t
   expect(await screen.findByRole('alert')).toBeTruthy();
   expect(screen.queryByText(messages.emptyTitle)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Réessayer' }));
-  expect(await screen.findByText(messages.emptyTitle)).toBeTruthy();
-  expect(screen.getByRole('header', { name: 'À faire' })).toBeTruthy();
+  expect(await screen.findByText(messages.create)).toBeTruthy();
+  expect(screen.getByRole('button', { name: messages.save })).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
   expect(startNotebook).toHaveBeenCalledTimes(2);
   await screen.unmount();
@@ -55,6 +57,8 @@ test('closes the connection if startup finishes after unmount', async () => {
   pending.resolve({
     profile: { id: 'local', createdAt: '2026-03-29T01:30:00.000Z', timeZone: 'Europe/Paris' },
     getBatchSnapshot: async () => null,
+    createBatch: async () => 'batch',
+    listBatches: async () => [],
     close,
   });
   await pending.promise;

@@ -29,6 +29,8 @@ function connect(): Database {
     runAsync: async (sql, ...args) => db.prepare(sql).run(...args),
     getFirstAsync: async <T>(sql: string, ...args: (number | string)[]) =>
       (db.prepare(sql).get(...args) as T | undefined) ?? null,
+    getAllAsync: async <T>(sql: string, ...args: (number | string)[]) =>
+      db.prepare(sql).all(...args) as T[],
     closeAsync: async () => db.close(),
   };
 }
@@ -103,7 +105,7 @@ test('rolls back interrupted DDL and retries an older populated database without
     createdAt: '2026-01-01T10:00:00.000Z',
     timeZone: 'Europe/Zurich',
   });
-  expect(await retry.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 2 });
+  expect(await retry.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 3 });
   await notebook.close();
 });
 
@@ -124,5 +126,38 @@ test('an invalid zone leaves a fresh install retryable', async () => {
   expect(await db.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 0 });
   const notebook = await openNotebook(db, runtime);
   expect(notebook.profile.id).toBe(localId);
+  await notebook.close();
+});
+
+test('saves a trimmed batch and its optional initial check atomically and reopens offline', async () => {
+  const notebook = await openNotebook(connect(), runtime);
+  const id = await notebook.createBatch({
+    name: '  Kombucha gingembre  ',
+    type: 'kombucha',
+    startedAt: new Date('2026-12-01T10:00:00.000Z'),
+    checkAt: new Date('2026-12-03T17:30:00.000Z'),
+  });
+  expect(await notebook.getBatchSnapshot(id)).toMatchObject({ version: 1 });
+  expect(JSON.parse((await notebook.getBatchSnapshot(id))!.snapshot)).toMatchObject({ name: 'Kombucha gingembre' });
+  await notebook.close();
+  const reopened = await openNotebook(connect(), runtime);
+  expect(await reopened.listBatches()).toHaveLength(1);
+  expect(await reopened.getBatchSnapshot(id)).not.toBeNull();
+  await reopened.close();
+});
+
+test('rolls back a failed initial check and can retry without a partial batch', async () => {
+  const db = connect();
+  const notebook = await openNotebook(db, runtime);
+  const run = db.runAsync;
+  db.runAsync = async (sql, ...args) => {
+    if (sql.includes('INSERT INTO checks')) throw new Error('disk full');
+    return run(sql, ...args);
+  };
+  await expect(notebook.createBatch({ name: 'Levain', type: 'sourdough', startedAt: runtime.now(), checkAt: runtime.now() })).rejects.toThrow('disk full');
+  db.runAsync = run;
+  expect(await notebook.listBatches()).toHaveLength(0);
+  await notebook.createBatch({ name: 'Levain', type: 'sourdough', startedAt: runtime.now() });
+  expect(await notebook.listBatches()).toHaveLength(1);
   await notebook.close();
 });

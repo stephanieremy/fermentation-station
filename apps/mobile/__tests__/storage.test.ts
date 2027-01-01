@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import type { Database } from '../src/storage/database';
 import { openNotebook } from '../src/storage/openNotebook';
+import { withLocalCalendarDate } from '@fermentation-station/domain';
 
 const localId = 'c0dd8c2c-c062-43d6-a082-1f54f8160207';
 const runtime = {
@@ -144,6 +145,19 @@ test('saves a trimmed batch and its optional initial check atomically and reopen
   expect(await reopened.listBatches()).toHaveLength(1);
   expect(await reopened.getBatchSnapshot(id)).not.toBeNull();
   await reopened.close();
+});
+
+test('changing the start calendar date preserves its local time of day', () => {
+  const updated = withLocalCalendarDate(
+    new Date(2026, 11, 1, 10, 15, 30),
+    new Date(2026, 11, 3, 0, 0, 0),
+  );
+  expect(updated.getFullYear()).toBe(2026);
+  expect(updated.getMonth()).toBe(11);
+  expect(updated.getDate()).toBe(3);
+  expect(updated.getHours()).toBe(10);
+  expect(updated.getMinutes()).toBe(15);
+  expect(updated.getSeconds()).toBe(30);
 });
 
 test('rolls back a failed initial check and can retry without a partial batch', async () => {

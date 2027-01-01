@@ -122,3 +122,26 @@ test('preserves a reminder while editing the start date after the reminder', asy
     checkAt: new Date(2026, 11, 4, 18, 30),
   }));
 });
+
+test('saves the original reminder unchanged after editing only the batch start date', async () => {
+  const createBatch = await renderNewBatchForm();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Date: Choisir' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirmer reminderDate' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Date: 4 déc. 2026' })).toBeTruthy());
+  await fireEvent.press(screen.getByRole('button', { name: 'Heure: Choisir' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirmer reminderTime' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Heure: 18:30' })).toBeTruthy());
+
+  await fireEvent.press(screen.getByRole('button', { name: /Démarré le/ }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirmer startedAt' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: /Démarré le: 5 déc/ })).toBeTruthy());
+  expect(screen.getByRole('button', { name: 'Date: 4 déc. 2026' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Heure: 18:30' })).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('button', { name: messages.save }));
+  expect(createBatch).toHaveBeenCalledWith(expect.objectContaining({
+    startedAt: new Date(2026, 11, 5, 10, 0),
+    checkAt: new Date(2026, 11, 4, 18, 30),
+  }));
+});

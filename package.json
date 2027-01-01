@@ -15,7 +15,9 @@
     "ios": "npm run ios -w apps/mobile",
     "lint": "eslint apps/mobile packages/domain",
     "typecheck": "tsc -p packages/domain --noEmit && tsc -p apps/mobile --noEmit",
-    "test": "npm test -w apps/mobile"
+    "test": "jest --config apps/mobile/jest.config.js --runInBand",
+    "test:coverage": "npm test -- --coverage && node --test scripts/verify-lcov.test.mjs",
+    "verify:coverage": "node scripts/verify-lcov.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

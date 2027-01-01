@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Carnet de ferments",
+    "slug": "fermentation-station",
+    "scheme": "fermentation-station",
+    "version": "0.1.0",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FAF1EB",
+    "plugins": ["expo-router", "expo-sqlite"]
+  }
+}

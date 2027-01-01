@@ -1,0 +1,32 @@
+{
+  "name": "fermentation-station",
+  "private": true,
+  "packageManager": "npm@11.21.3",
+  "engines": {
+    "node": "24.24.0",
+    "npm": "11.21.3"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "android": "npm run android -w apps/mobile",
+    "ios": "npm run ios -w apps/mobile",
+    "lint": "eslint apps/mobile packages/domain",
+    "typecheck": "tsc -p packages/domain --noEmit && tsc -p apps/mobile --noEmit",
+    "test": "npm test -w apps/mobile"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "eslint": "^9.39.0",
+    "eslint-config-expo": "58.0.4",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-worklets": "0.13.3"
+  }
+}

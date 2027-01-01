@@ -1,4 +1,5 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { withLocalCalendarDate } from '@fermentation-station/domain';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +15,7 @@ const types = [
   ['sourdough', 'Levain'],
   ['kefir', 'Kéfir'],
 ] as const;
-type Picker = 'date' | 'time' | null;
+type Picker = 'startedAt' | 'reminderDate' | 'reminderTime' | null;
 
 export default function Home() {
   const notebook = useContext(NotebookContext);
@@ -22,6 +23,7 @@ export default function Home() {
   const nameRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const dateRef = useRef<React.ElementRef<typeof View>>(null);
   const timeRef = useRef<React.ElementRef<typeof View>>(null);
+  const activePicker = useRef<Exclude<Picker, null> | null>(null);
   const [name, setName] = useState('');
   const [type, setType] = useState<(typeof types)[number][0] | null>(null);
   const [startedAt, setStartedAt] = useState(() => new Date());
@@ -42,16 +44,23 @@ export default function Home() {
     return () => { active = false; };
   }, [notebook]);
 
-  const openPicker = (kind: Exclude<Picker, null>) => {
+  const openPicker = (field: Exclude<Picker, null>) => {
     Keyboard.dismiss();
-    setPicker(kind);
+    activePicker.current = field;
+    setPicker(field);
   };
-  const onPickerChange = (_event: unknown, value?: Date) => {
-    const kind = picker;
+  const onPickerChange = (event: DateTimePickerEvent, value?: Date) => {
+    const field = activePicker.current;
+    activePicker.current = null;
     setPicker(null);
-    if (!value || !kind) return;
-    if (kind === 'date') setReminderDate(value);
-    else setReminderTime(value);
+    if (event.type !== 'set' || !value || !field) return;
+    if (field === 'startedAt') {
+      setStartedAt((current) => withLocalCalendarDate(current, value));
+    } else if (field === 'reminderDate') {
+      setReminderDate(value);
+    } else {
+      setReminderTime(value);
+    }
   };
   const save = async () => {
     if (saving || !notebook) return;
@@ -106,16 +115,16 @@ export default function Home() {
           <TextInput ref={nameRef} accessibilityLabel={messages.name} value={name} onChangeText={setName} placeholder={messages.namePlaceholder} placeholderTextColor={colors.muted} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} style={[styles.input, loaded && styles.bodyFont]} />
         </Field>
         <Field label={messages.start} loaded={loaded}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${messages.start}: ${displayDate(startedAt)}`} onPress={() => openPicker('date')} style={styles.control}>{text(displayDate(startedAt), styles.body, styles.bodyFont)}</Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${messages.start}: ${new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(startedAt)}`} onPress={() => openPicker('startedAt')} style={styles.control}>{text(new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(startedAt), styles.body, styles.bodyFont)}</Pressable>
         </Field>
         <View style={styles.reminder}>
           <View style={styles.reminderHeader}>{text(messages.firstCheck, styles.subtitle, styles.headingFont)}{text(messages.optional, styles.label, styles.labelFont)}</View>
           <View style={styles.row}>
             <Field label={messages.date} loaded={loaded} error={error === 'date' ? messages.missingDate : undefined}>
-              <Pressable ref={dateRef} accessibilityRole="button" accessibilityLabel={`${messages.date}: ${displayDate(reminderDate)}`} onPress={() => openPicker('date')} style={[styles.control, error === 'date' && styles.invalid]}>{text(displayDate(reminderDate), styles.body, styles.bodyFont)}</Pressable>
+              <Pressable ref={dateRef} accessibilityRole="button" accessibilityLabel={`${messages.date}: ${displayDate(reminderDate)}`} onPress={() => openPicker('reminderDate')} style={[styles.control, error === 'date' && styles.invalid]}>{text(displayDate(reminderDate), styles.body, styles.bodyFont)}</Pressable>
             </Field>
             <Field label={messages.time} loaded={loaded} error={error === 'time' ? messages.missingTime : undefined}>
-              <Pressable ref={timeRef} accessibilityRole="button" accessibilityLabel={`${messages.time}: ${displayTime(reminderTime)}`} onPress={() => openPicker('time')} style={[styles.control, error === 'time' && styles.invalid]}>{text(displayTime(reminderTime), styles.body, styles.bodyFont)}</Pressable>
+              <Pressable ref={timeRef} accessibilityRole="button" accessibilityLabel={`${messages.time}: ${displayTime(reminderTime)}`} onPress={() => openPicker('reminderTime')} style={[styles.control, error === 'time' && styles.invalid]}>{text(displayTime(reminderTime), styles.body, styles.bodyFont)}</Pressable>
             </Field>
           </View>
           {text(messages.reminderHint, styles.hint, styles.bodyFont)}
@@ -126,7 +135,7 @@ export default function Home() {
         <View style={styles.list}>{text(messages.batches, styles.subtitle, styles.headingFont)}{batches.length ? batches.map((batch) => { try { const data = JSON.parse(batch.snapshot) as { name?: string }; return <Text key={batch.id} accessibilityLanguage={locale} style={styles.body}>{data.name}</Text>; } catch { return null; } }) : text(messages.noBatches, styles.body, styles.bodyFont)}</View>
       </>}
     </ScrollView>
-    {picker && <DateTimePicker value={picker === 'date' ? reminderDate ?? startedAt : reminderTime ?? new Date()} mode={picker} display="default" onChange={onPickerChange} />}
+    {picker && <DateTimePicker testID={picker} value={picker === 'startedAt' ? startedAt : picker === 'reminderDate' ? reminderDate ?? new Date() : reminderTime ?? new Date()} mode={picker === 'reminderTime' ? 'time' : 'date'} display="default" onChange={onPickerChange} onDismiss={() => { activePicker.current = null; setPicker(null); }} />}
   </SafeAreaView>;
 }
 

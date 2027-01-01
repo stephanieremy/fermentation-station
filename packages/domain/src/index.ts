@@ -19,6 +19,15 @@ export const FERMENT_TEMPLATES = {
 
 export type FermentType = keyof typeof FERMENT_TEMPLATES;
 
+export function withLocalCalendarDate(current: Date, selected: Date): Date {
+  if (Number.isNaN(current.getTime()) || Number.isNaN(selected.getTime())) {
+    throw new Error('date.invalid');
+  }
+  const next = new Date(current);
+  next.setFullYear(selected.getFullYear(), selected.getMonth(), selected.getDate());
+  return next;
+}
+
 export interface BatchDraft {
   readonly id: string;
   readonly name: string;

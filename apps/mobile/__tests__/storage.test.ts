@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import type { Database } from '../src/storage/database';
 import { openNotebook } from '../src/storage/openNotebook';
+import { withLocalCalendarDate } from '@fermentation-station/domain';
 
 const localId = 'c0dd8c2c-c062-43d6-a082-1f54f8160207';
 const runtime = {
@@ -137,13 +138,47 @@ test('saves a trimmed batch and its optional initial check atomically and reopen
     startedAt: new Date('2026-12-01T10:00:00.000Z'),
     checkAt: new Date('2026-12-03T17:30:00.000Z'),
   });
-  expect(await notebook.getBatchSnapshot(id)).toMatchObject({ version: 1 });
-  expect(JSON.parse((await notebook.getBatchSnapshot(id))!.snapshot)).toMatchObject({ name: 'Kombucha gingembre' });
+  const saved = await notebook.getBatchSnapshot(id);
+  expect(saved).toMatchObject({ version: 1 });
+  expect(JSON.parse(saved!.snapshot)).toMatchObject({
+    name: 'Kombucha gingembre',
+    startedAt: '2026-12-01T10:00:00.000Z',
+  });
   await notebook.close();
   const reopened = await openNotebook(connect(), runtime);
   expect(await reopened.listBatches()).toHaveLength(1);
-  expect(await reopened.getBatchSnapshot(id)).not.toBeNull();
+  const reopenedBatch = await reopened.getBatchSnapshot(id);
+  expect(JSON.parse(reopenedBatch!.snapshot).startedAt).toBe('2026-12-01T10:00:00.000Z');
+  const db = connect();
+  expect(await db.getAllAsync('SELECT id, due_at AS dueAt FROM checks WHERE profile_id = ? AND batch_id = ?', reopened.profile.id, id))
+    .toEqual([{ id: localId, dueAt: '2026-12-03T17:30:00.000Z' }]);
+  await db.closeAsync();
   await reopened.close();
+});
+
+test('reopens a batch created without a reminder with zero pending checks', async () => {
+  const notebook = await openNotebook(connect(), runtime);
+  const id = await notebook.createBatch({ name: 'Kéfir', type: 'kefir', startedAt: new Date('2026-12-03T10:00:00.000Z') });
+  await notebook.close();
+  const reopened = await openNotebook(connect(), runtime);
+  expect(JSON.parse((await reopened.getBatchSnapshot(id))!.snapshot).startedAt).toBe('2026-12-03T10:00:00.000Z');
+  const db = connect();
+  expect(await db.getAllAsync('SELECT id FROM checks WHERE profile_id = ? AND batch_id = ?', reopened.profile.id, id)).toEqual([]);
+  await db.closeAsync();
+  await reopened.close();
+});
+
+test('changing the start calendar date preserves its local time of day', () => {
+  const updated = withLocalCalendarDate(
+    new Date(2026, 11, 1, 10, 15, 30),
+    new Date(2026, 11, 3, 0, 0, 0),
+  );
+  expect(updated.getFullYear()).toBe(2026);
+  expect(updated.getMonth()).toBe(11);
+  expect(updated.getDate()).toBe(3);
+  expect(updated.getHours()).toBe(10);
+  expect(updated.getMinutes()).toBe(15);
+  expect(updated.getSeconds()).toBe(30);
 });
 
 test('rolls back a failed initial check and can retry without a partial batch', async () => {

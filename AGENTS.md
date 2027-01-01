@@ -23,18 +23,32 @@ Use the project's **Status** field for progress. Repository labels are separate 
 - If access is missing, the match is ambiguous or the status is unexpected, leave the card untouched and report the outstanding step. Continue independent work in the verified repository. Never create a duplicate ticket or substitute a label change.
 - Moving an issue to `Done` closes it. Leave this transition to GitHub after merge.
 
-## Implement and verify
+## Keep changes consistent
 
 - Write code, identifiers, tests, documentation, commits and PRs in English. Use French for the interface of **Carnet de ferments**, with message keys and locale-aware formatting.
-- Keep changes focused. Reuse existing components and conventions. Keep domain rules in pure, strict TypeScript with injectable time and IDs. Isolate UI, storage and network adapters. Preserve offline operation and existing data.
+- Map each acceptance criterion to an observable outcome before coding. Identify what must remain unchanged.
+- Follow the repository's configured rules, then the conventions of a comparable module and its tests. Keep each PR focused on one goal. Avoid unrelated formatting, dependency upgrades and speculative abstractions.
+- Keep domain rules in pure, strict TypeScript with injectable time and IDs. Keep React Native, SQLite and HTTP details in adapters. Reuse shared components, tokens and localized messages. Preserve offline operation and existing data.
+- Give each value one owner. Derive display values when possible. Keep drafts separate when users can cancel. Use descriptive names and extract complex decisions from render code.
+- Preserve strict typing. Use the installed library's callback types. Narrow untrusted data from `unknown` before use. Never hide a defect by weakening checks, suppressing a diagnostic or casting without validation.
 - For UI work, start with the issue's linked frame in the [Fermentation Station design](https://www.figma.com/design/Q9UShLFyHz6kH84Uq4beHo?node-id=79-2). Check the file key and node. Review existing assets and styles first. Fetch only the context and screenshots needed, reuse them, and leave the design unchanged unless asked to edit it.
 - Match the approved components, typography, colors, spacing and interactions. Compare actual renders with the reference. Check French text wrapping, safe areas, text scaling, focus, accessible names and applicable empty, loading and error states.
-- Use the repository's pinned package manager, lockfile and available scripts. Run lint, type checks, unit tests and relevant integration tests. Add regression coverage for fixes. For persisted changes, exercise a retry and reopen the saved data offline. Check both iOS and Android for affected flows.
+
+## Prove the behavior
+
+- For fixes, add a regression test that reproduces the bug through the affected entry point. Run the smallest relevant test against the faulty behavior, confirm the expected assertion fails, then rerun after the fix. If the test passes with the bug, improve it. If reproduction is unavailable, state why and provide repeatable verification steps.
+- For forms, exercise rendered controls with React Native Testing Library. Check visible values, validation and the submitted payload. Mock external boundaries only where needed. Never mock the behavior under test.
+- For native controls, check the installed callback contract. Handle confirmation, cancellation and dismissal explicitly when supported. Exercise empty and populated inputs, clearing and independent edits in both orders where relevant. A value can accompany dismissal.
+- For time-sensitive flows, fix the clock, use distinct dates and assert local display and stored instants. Cover time-zone transitions when the changed logic depends on them.
+- For persisted changes, reopen SQLite offline and verify exact saved values and related row counts, including zero where applicable. Exercise failure and retry for multi-step writes. Check for partial writes and duplicates.
+- For code changes, use the repository's pinned package manager and lockfile. Run `npm run lint`, `npm run typecheck`, `npm test` and `git diff --check` from the repository root. Run relevant integration checks. Verify affected native interactions on iOS and Android. Report unavailable checks separately.
 - For documentation-only changes, check the diff, Markdown and references. Keep installable mobile builds and publishing on `main` only. Follow [issue #33](https://github.com/stephanieremy/fermentation-station/issues/33) for CI scope.
 
 ## Submit for review
 
-- Review the diff for scope, accidental secrets and unrelated changes. Use short, imperative English commit messages. Update the specification when an approved decision changes a contract.
-- Open a PR targeting `main`. Include the change, acceptance criteria covered, commands and results, limitations, and screenshots for UI changes. Identify platforms actually tested. Distinguish automated tests, simulator checks and device observations. Mark skipped checks explicitly.
+- Inspect the final diff for unrelated changes, weakened tests, unintended side effects and secrets. Use short, imperative English commit messages. Update the specification when an approved decision changes a contract.
+- Open a PR targeting `main`. Summarize the change, commands, results and limitations. Include screenshots for UI changes. Identify platforms actually tested. Distinguish mocked events, real storage, simulators and physical devices.
+- For each acceptance criterion, give a test name or observation and the result. For fixes, include the before/after result. Report failures, skipped checks and unverified criteria explicitly.
+- Keep a PR in draft if a required criterion fails or remains unverified, unless the owner explicitly accepts the gap.
 - Use a closing keyword such as `Closes #4` only for the implementation ticket the PR fully resolves. Use a non-closing reference for partial work or planning. Check the linked issue and CI results.
-- Address review comments on the same branch and rerun affected checks. Leave merging to the project owner. Never enable auto-merge or close the issue manually. When checking a merged PR, verify issue closure and `Done` status and report discrepancies.
+- Address review comments on the same branch and rerun affected checks. Leave formal review and merge to the project owner. Never enable auto-merge or close the issue manually. When checking a merged PR, verify issue closure and `Done` status and report discrepancies.

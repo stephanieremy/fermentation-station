@@ -138,12 +138,33 @@ test('saves a trimmed batch and its optional initial check atomically and reopen
     startedAt: new Date('2026-12-01T10:00:00.000Z'),
     checkAt: new Date('2026-12-03T17:30:00.000Z'),
   });
-  expect(await notebook.getBatchSnapshot(id)).toMatchObject({ version: 1 });
-  expect(JSON.parse((await notebook.getBatchSnapshot(id))!.snapshot)).toMatchObject({ name: 'Kombucha gingembre' });
+  const saved = await notebook.getBatchSnapshot(id);
+  expect(saved).toMatchObject({ version: 1 });
+  expect(JSON.parse(saved!.snapshot)).toMatchObject({
+    name: 'Kombucha gingembre',
+    startedAt: '2026-12-01T10:00:00.000Z',
+  });
   await notebook.close();
   const reopened = await openNotebook(connect(), runtime);
   expect(await reopened.listBatches()).toHaveLength(1);
-  expect(await reopened.getBatchSnapshot(id)).not.toBeNull();
+  const reopenedBatch = await reopened.getBatchSnapshot(id);
+  expect(JSON.parse(reopenedBatch!.snapshot).startedAt).toBe('2026-12-01T10:00:00.000Z');
+  const db = connect();
+  expect(await db.getAllAsync('SELECT id, due_at AS dueAt FROM checks WHERE profile_id = ? AND batch_id = ?', reopened.profile.id, id))
+    .toEqual([{ id: localId, dueAt: '2026-12-03T17:30:00.000Z' }]);
+  await db.closeAsync();
+  await reopened.close();
+});
+
+test('reopens a batch created without a reminder with zero pending checks', async () => {
+  const notebook = await openNotebook(connect(), runtime);
+  const id = await notebook.createBatch({ name: 'Kéfir', type: 'kefir', startedAt: new Date('2026-12-03T10:00:00.000Z') });
+  await notebook.close();
+  const reopened = await openNotebook(connect(), runtime);
+  expect(JSON.parse((await reopened.getBatchSnapshot(id))!.snapshot).startedAt).toBe('2026-12-03T10:00:00.000Z');
+  const db = connect();
+  expect(await db.getAllAsync('SELECT id FROM checks WHERE profile_id = ? AND batch_id = ?', reopened.profile.id, id)).toEqual([]);
+  await db.closeAsync();
   await reopened.close();
 });
 

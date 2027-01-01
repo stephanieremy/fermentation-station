@@ -1,4 +1,4 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { withLocalCalendarDate } from '@fermentation-station/domain';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -49,11 +49,11 @@ export default function Home() {
     activePicker.current = field;
     setPicker(field);
   };
-  const onPickerChange = (_event: unknown, value?: Date) => {
+  const onPickerChange = (event: DateTimePickerEvent, value?: Date) => {
     const field = activePicker.current;
     activePicker.current = null;
     setPicker(null);
-    if (!value || !field) return;
+    if (event.type !== 'set' || !value || !field) return;
     if (field === 'startedAt') {
       setStartedAt((current) => withLocalCalendarDate(current, value));
     } else if (field === 'reminderDate') {
@@ -135,7 +135,7 @@ export default function Home() {
         <View style={styles.list}>{text(messages.batches, styles.subtitle, styles.headingFont)}{batches.length ? batches.map((batch) => { try { const data = JSON.parse(batch.snapshot) as { name?: string }; return <Text key={batch.id} accessibilityLanguage={locale} style={styles.body}>{data.name}</Text>; } catch { return null; } }) : text(messages.noBatches, styles.body, styles.bodyFont)}</View>
       </>}
     </ScrollView>
-    {picker && <DateTimePicker value={picker === 'startedAt' ? startedAt : picker === 'reminderDate' ? reminderDate ?? new Date() : reminderTime ?? new Date()} mode={picker === 'reminderTime' ? 'time' : 'date'} display="default" onChange={onPickerChange} />}
+    {picker && <DateTimePicker testID={picker} value={picker === 'startedAt' ? startedAt : picker === 'reminderDate' ? reminderDate ?? new Date() : reminderTime ?? new Date()} mode={picker === 'reminderTime' ? 'time' : 'date'} display="default" onChange={onPickerChange} onDismiss={() => { activePicker.current = null; setPicker(null); }} />}
   </SafeAreaView>;
 }
 

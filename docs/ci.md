@@ -7,8 +7,8 @@ Use the versions pinned by `.nvmrc` and the root `package.json`:
 ```sh
 nvm install
 nvm use
-npm install --global npm@11.21.3
-npm ci
+npm install --global npm@11.21.3 --ignore-scripts
+npm ci --ignore-scripts
 npm run lint
 npm run typecheck
 npm test
@@ -18,13 +18,16 @@ npm run verify:coverage
 
 `npm run test:coverage` runs the same Jest suite as `npm test` and writes `coverage/lcov.info`. CI uses that command instead of running the suite twice. The coverage configuration includes production TypeScript in `apps/mobile/src` and `packages/domain/src`; the verification script checks that LCOV is non-empty, contains paths from both workspaces and points to files in the checkout.
 
+CI disables dependency lifecycle scripts during npm installation so the build does not execute package-provided install hooks.
+
 ## SonarQube Cloud setup
 
 The repository is configured for the EU SonarQube Cloud endpoint, `https://sonarcloud.io`. In the repository's **Settings → Secrets and variables → Actions**:
 
 - Add the analysis token as the repository secret `SONAR_TOKEN`. Keep it out of source files, command output and pull request descriptions.
+- Add `https://sonarcloud.io` as the repository secret `SONAR_HOST_URL`.
 
-The verified project key and organization key are recorded in `sonar-project.properties`. Rotate or revoke an expired token in SonarQube Cloud, then replace the repository secret with the new token. Never print the token to troubleshoot authentication.
+The project key and organization key are recorded in `sonar-project.properties`. Rotate or revoke an expired token in SonarQube Cloud, then replace the repository secret with the new token. Never print either secret to troubleshoot authentication.
 
 Use CI-based analysis in SonarQube Cloud and turn automatic analysis off. Keep the built-in **Sonar way** Quality Gate on new code: reliability, security and maintainability ratings of A, all new security hotspots reviewed, coverage of at least 80% and duplication at most 3%. SonarQube Cloud's built-in exception applies to coverage and duplication when fewer than 20 new lines are changed. The workflow waits up to five minutes for the gate, so an upload without a completed passing gate does not pass the check.
 
@@ -48,7 +51,7 @@ Fork and Dependabot pull requests run the ordinary checks without receiving `SON
 
 ## Troubleshooting
 
-- **Authentication fails:** Check that `SONAR_TOKEN` exists and is still valid. Rotate or revoke it in SonarQube Cloud, then update the repository secret. Never put it in a workflow argument or log.
+- **Authentication or connection fails:** Check that `SONAR_TOKEN` is valid and `SONAR_HOST_URL` is `https://sonarcloud.io`. Rotate or revoke an expired token in SonarQube Cloud, then update the repository secret. Never put either secret in a workflow argument or log.
 - **Coverage is missing:** Confirm `npm run test:coverage` generated a non-empty `coverage/lcov.info` before the scan. Fix invalid source paths reported by `npm run verify:coverage`; do not exclude business logic to improve coverage.
 - **Quality Gate fails or times out:** Open the SonarQube Cloud project and the `PR verification` run for the same commit SHA. Review reliability, security and maintainability ratings, security hotspots, new-code coverage and duplication, then correct the finding and rerun the PR.
 - **Required check is missing or stuck:** Check the Actions workflow run and event/ref first. If a ruleset requires a renamed or misconfigured check, the owner can temporarily remove that requirement, fix the workflow, rerun it on a trusted PR, then restore the verified check. Do not merge while the intended checks are absent.

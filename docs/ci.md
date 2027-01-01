@@ -16,7 +16,7 @@ npm run test:coverage
 npm run verify:coverage
 ```
 
-`npm run test:coverage` runs the same Jest suite as `npm test` and writes `coverage/lcov.info`. CI uses that command instead of running the suite twice. The coverage configuration includes production TypeScript in `apps/mobile/src` and `packages/domain/src`; the verification script checks that LCOV is non-empty, contains paths from both workspaces and points to files in the checkout.
+`npm run test:coverage` runs the same Jest suite as `npm test` once, writes `coverage/lcov.info`, and runs focused Node tests for the LCOV verifier. CI uses that command instead of running Jest twice. The coverage configuration includes production TypeScript in `apps/mobile/src` and `packages/domain/src`; the verification script compares every production `.ts` and `.tsx` file against LCOV, then checks that all reported paths exist in the checkout. Its tests prove that a complete report passes and that omitting any expected production file fails.
 
 CI disables dependency lifecycle scripts during npm installation so the build does not execute package-provided install hooks.
 
